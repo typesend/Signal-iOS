@@ -15,6 +15,8 @@ extension ConversationViewController: CVComponentDelegate {
 
     public var spoilerState: SpoilerRenderState { return self.viewState.spoilerState }
 
+    public var markdownState: MarkdownRenderState { return self.viewState.markdownState }
+
     public func enqueueReload() {
         self.loadCoordinator.enqueueReload()
     }
@@ -44,10 +46,14 @@ extension ConversationViewController: CVComponentDelegate {
     ) {
         AssertIsOnMainThread()
 
+        let interactionId = InteractionSnapshotIdentifier.fromInteraction(itemViewModel.interaction)
+        let isMarkdownEnabled = markdownState.shouldRenderMarkdown(interactionIdentifier: interactionId)
+
         let messageActions = MessageActions.textActions(
             itemViewModel: itemViewModel,
             shouldAllowReply: shouldAllowReply,
             delegate: self,
+            isMarkdownEnabled: isMarkdownEnabled
         )
         self.presentContextMenu(with: messageActions, focusedOn: cell, andModel: itemViewModel)
     }

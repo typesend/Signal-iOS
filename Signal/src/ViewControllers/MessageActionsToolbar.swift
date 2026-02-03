@@ -30,6 +30,7 @@ public class MessageAction: NSObject {
         case endPoll
         case pin
         case unpin
+        case toggleMarkdown
 
         /// Lower priority numbers indicate an action should be shown earlier.
         var priority: Int {
@@ -45,10 +46,11 @@ public class MessageAction: NSObject {
             case .showPaymentDetails: 8
             case .speak: 9
             case .stopSpeaking: 10
-            case .info: 11
-            case .pin: 12
-            case .unpin: 13
-            case .delete: 14
+            case .toggleMarkdown: 11
+            case .info: 12
+            case .pin: 13
+            case .unpin: 14
+            case .delete: 15
             }
         }
     }
@@ -105,6 +107,8 @@ public class MessageAction: NSObject {
                 return .pin
             case .unpin:
                 return .unpin
+            case .toggleMarkdown:
+                return .contextMenuInfo  // TODO: Add a proper markdown icon
             }
         }()
         return Theme.iconImage(icon)

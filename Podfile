@@ -79,6 +79,7 @@ end
 
 target 'SignalServiceKit' do
   pod 'CocoaLumberjack'
+  pod 'libcmark_gfm', '~> 0.29'
 
   target 'SignalServiceKitTests' do
     inherit! :search_paths

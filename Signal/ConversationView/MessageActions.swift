@@ -17,6 +17,7 @@ protocol MessageActionsDelegate: AnyObject {
     func messageActionsShowPaymentDetails(_ itemViewModel: CVItemViewModelImpl)
     func messageActionsEndPoll(_ itemViewModel: CVItemViewModelImpl)
     func messageActionsChangePinStatus(_ itemViewModel: CVItemViewModelImpl, pin: Bool)
+    func messageActionsToggleMarkdown(_ itemViewModel: CVItemViewModelImpl)
 }
 
 // MARK: -
@@ -249,11 +250,37 @@ enum MessageActionBuilder {
             },
         )
     }
+
+    static func toggleMarkdown(
+        itemViewModel: CVItemViewModelImpl,
+        delegate: MessageActionsDelegate,
+        isMarkdownEnabled: Bool
+    ) -> MessageAction {
+        let title = isMarkdownEnabled
+            ? OWSLocalizedString("MESSAGE_ACTION_SHOW_PLAIN_TEXT", comment: "Action to show message as plain text instead of markdown")
+            : OWSLocalizedString("MESSAGE_ACTION_SHOW_MARKDOWN", comment: "Action to render message as markdown")
+
+        return MessageAction(
+            .toggleMarkdown,
+            accessibilityLabel: title,
+            accessibilityIdentifier: UIView.accessibilityIdentifier(containerName: "message_action", name: "toggle_markdown"),
+            contextMenuTitle: title,
+            contextMenuAttributes: [],
+            block: { [weak delegate] _ in
+                delegate?.messageActionsToggleMarkdown(itemViewModel)
+            },
+        )
+    }
 }
 
 class MessageActions: NSObject {
 
-    class func textActions(itemViewModel: CVItemViewModelImpl, shouldAllowReply: Bool, delegate: MessageActionsDelegate) -> [MessageAction] {
+    class func textActions(
+        itemViewModel: CVItemViewModelImpl,
+        shouldAllowReply: Bool,
+        delegate: MessageActionsDelegate,
+        isMarkdownEnabled: Bool = false
+    ) -> [MessageAction] {
         var actions: [MessageAction] = []
 
         let showDetailsAction = MessageActionBuilder.showDetails(itemViewModel: itemViewModel, delegate: delegate)
@@ -294,6 +321,14 @@ class MessageActions: NSObject {
                 let speakAction = MessageActionBuilder.speakMessage(itemViewModel: itemViewModel, delegate: delegate)
                 actions.append(speakAction)
             }
+
+            // Add toggle markdown action for text messages
+            let toggleMarkdownAction = MessageActionBuilder.toggleMarkdown(
+                itemViewModel: itemViewModel,
+                delegate: delegate,
+                isMarkdownEnabled: isMarkdownEnabled
+            )
+            actions.append(toggleMarkdownAction)
         }
 
         if let pinAction = MessageActionBuilder.changePinStatus(itemViewModel: itemViewModel, delegate: delegate) {

@@ -29,6 +29,7 @@ public extension HydratedMessageBody.DisplayConfiguration {
         isIncoming: Bool,
         revealedSpoilerIds: Set<StyleIdType>,
         searchRanges: SearchRanges?,
+        renderMarkdown: Bool = false
     ) -> Self {
         let textColor = isIncoming ? ConversationStyle.bubbleTextColorIncomingThemed : ConversationStyle.bubbleTextColorOutgoingThemed
         let mentionBgColor: ThemedColor = isIncoming ? .incomingMessageBubbleMentionBg : .fixed(UIColor(white: 0, alpha: 0.25))
@@ -38,6 +39,7 @@ public extension HydratedMessageBody.DisplayConfiguration {
             mentionBackgroundColor: mentionBgColor,
             revealedSpoilerIds: revealedSpoilerIds,
             searchRanges: searchRanges,
+            renderMarkdown: renderMarkdown
         )
     }
 
@@ -202,6 +204,7 @@ extension HydratedMessageBody.DisplayConfiguration {
         revealAllSpoilers: Bool = false,
         revealedSpoilerIds: Set<StyleIdType> = Set(),
         searchRanges: SearchRanges? = nil,
+        renderMarkdown: Bool = false
     ) {
         self.init(
             baseFont: baseFont,
@@ -215,6 +218,7 @@ extension HydratedMessageBody.DisplayConfiguration {
             revealedSpoilerIds: revealedSpoilerIds,
             searchRanges: searchRanges,
             useAnimatedSpoilers: SpoilerAnimationManager.canRenderAnimatedSpoilers,
+            renderMarkdown: renderMarkdown
         )
     }
 }

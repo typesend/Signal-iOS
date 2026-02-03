@@ -224,6 +224,8 @@ public class HydratedMessageBody: Equatable, Hashable {
         public let baseTextColor: ThemedColor
         public let mention: MentionDisplayConfiguration
         public let style: StyleDisplayConfiguration
+        /// If true, parse and render markdown syntax in the text.
+        public let renderMarkdown: Bool
 
         public struct SearchRanges: Equatable {
             public let matchingBackgroundColor: ThemedColor
@@ -272,12 +274,14 @@ public class HydratedMessageBody: Equatable, Hashable {
             mention: MentionDisplayConfiguration,
             style: StyleDisplayConfiguration,
             searchRanges: SearchRanges?,
+            renderMarkdown: Bool = false
         ) {
             self.baseFont = baseFont
             self.baseTextColor = baseTextColor
             self.mention = mention
             self.style = style
             self.searchRanges = searchRanges
+            self.renderMarkdown = renderMarkdown
         }
 
         /**
@@ -313,6 +317,7 @@ public class HydratedMessageBody: Equatable, Hashable {
             revealedSpoilerIds: Set<StyleIdType> = Set(),
             searchRanges: SearchRanges? = nil,
             useAnimatedSpoilers: Bool,
+            renderMarkdown: Bool = false
         ) {
             self.init(
                 baseFont: baseFont,
@@ -332,6 +337,7 @@ public class HydratedMessageBody: Equatable, Hashable {
                     useAnimatedSpoilers: useAnimatedSpoilers,
                 ),
                 searchRanges: searchRanges,
+                renderMarkdown: renderMarkdown
             )
         }
 
@@ -346,12 +352,21 @@ public class HydratedMessageBody: Equatable, Hashable {
     }
 
     /// If baseFont or baseTextColor are not provided, the values in the style display configuration are used.
+    ///
+    /// - Parameters:
+    ///   - config: Display configuration for styling. If `config.renderMarkdown` is true,
+    ///     markdown syntax will be parsed and rendered with styles merged (existing styles take priority).
+    ///   - baseFont: Override for base font (uses config.baseFont if nil)
+    ///   - baseTextColor: Override for base text color (uses config.baseTextColor if nil)
+    ///   - textAlignment: Optional text alignment
+    ///   - isDarkThemeEnabled: Whether dark theme is enabled
+    /// - Returns: The attributed string for display
     public func asAttributedStringForDisplay(
         config: DisplayConfiguration,
         baseFont: UIFont? = nil,
         baseTextColor: UIColor? = nil,
         textAlignment: NSTextAlignment? = nil,
-        isDarkThemeEnabled: Bool,
+        isDarkThemeEnabled: Bool
     ) -> NSAttributedString {
         let baseFont = baseFont ?? config.baseFont
         let baseTextColor = baseTextColor ?? config.baseTextColor.color(isDarkThemeEnabled: isDarkThemeEnabled)
@@ -369,13 +384,72 @@ public class HydratedMessageBody: Equatable, Hashable {
             string: hydratedText,
             attributes: baseAttributes,
         )
+
+        // Optionally parse and merge markdown styles based on config
+        let effectiveStyleAttributes: [NSRangedValue<StyleAttribute>]
+        if config.renderMarkdown {
+            let markdownStyles = MarkdownParser().parseToStyleAttributes(
+                hydratedText,
+                existingStyles: styleAttributes
+            )
+            // Merge markdown styles with existing styles, existing takes priority
+            effectiveStyleAttributes = Self.mergeStyles(
+                existing: styleAttributes,
+                markdown: markdownStyles
+            )
+        } else {
+            effectiveStyleAttributes = styleAttributes
+        }
+
         return Self.applyAttributes(
             on: string,
             mentionAttributes: mentionAttributes,
-            styleAttributes: styleAttributes,
+            styleAttributes: effectiveStyleAttributes,
             config: config,
             isDarkThemeEnabled: isDarkThemeEnabled,
         )
+    }
+
+    /// Merges markdown-derived styles with existing styles.
+    /// Existing styles take priority - if a range already has a style, markdown won't override it.
+    private static func mergeStyles(
+        existing: [NSRangedValue<StyleAttribute>],
+        markdown: [NSRangedValue<StyleAttribute>]
+    ) -> [NSRangedValue<StyleAttribute>] {
+        guard !markdown.isEmpty else {
+            return existing
+        }
+
+        // Build a simple merged list. Existing styles come first (higher priority),
+        // then markdown styles for ranges not already covered.
+        var merged = existing
+
+        for mdStyle in markdown {
+            // Check if this range is already covered by an existing style of the same type
+            let alreadyCovered = existing.contains { existingStyle in
+                // Check if ranges overlap
+                guard let intersection = existingStyle.range.intersection(mdStyle.range),
+                      intersection.length > 0 else {
+                    return false
+                }
+                // Check if the existing style already contains this style type
+                for singleStyle in mdStyle.value.style.contents {
+                    if existingStyle.value.style.contains(style: singleStyle) {
+                        return true
+                    }
+                }
+                return false
+            }
+
+            if !alreadyCovered {
+                merged.append(mdStyle)
+            }
+        }
+
+        // Sort by location for consistent processing
+        merged.sort { $0.range.location < $1.range.location }
+
+        return merged
     }
 
     static func applyAttributes(

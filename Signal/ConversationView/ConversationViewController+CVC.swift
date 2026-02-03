@@ -125,10 +125,13 @@ extension ConversationViewController: CVLoadCoordinatorDelegate {
                 delegate: self,
             )
         } else {
+            let interactionId = InteractionSnapshotIdentifier.fromInteraction(itemViewModel.interaction)
+            let isMarkdownEnabled = viewState.markdownState.shouldRenderMarkdown(interactionIdentifier: interactionId)
             messageActions = MessageActions.textActions(
                 itemViewModel: itemViewModel,
                 shouldAllowReply: shouldAllowReply,
                 delegate: self,
+                isMarkdownEnabled: isMarkdownEnabled
             )
         }
 

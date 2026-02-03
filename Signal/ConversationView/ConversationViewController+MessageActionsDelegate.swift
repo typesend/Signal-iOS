@@ -559,4 +559,18 @@ extension ConversationViewController: MessageActionsDelegate {
         }
         handleActionUnpin(message: message, modalDelegate: self)
     }
+
+    func messageActionsToggleMarkdown(_ itemViewModel: CVItemViewModelImpl) {
+        let interactionId = InteractionSnapshotIdentifier.fromInteraction(itemViewModel.interaction)
+        let newState = viewState.markdownState.toggleMarkdown(interactionIdentifier: interactionId)
+
+        // Reload the cell to reflect the change
+        loadCoordinator.enqueueReload()
+
+        // Show a toast to indicate the change
+        let toastText = newState
+            ? OWSLocalizedString("MARKDOWN_ENABLED_TOAST", comment: "Toast shown when markdown rendering is enabled for a message")
+            : OWSLocalizedString("MARKDOWN_DISABLED_TOAST", comment: "Toast shown when markdown rendering is disabled for a message")
+        presentToast(text: toastText)
+    }
 }

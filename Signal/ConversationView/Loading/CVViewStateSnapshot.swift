@@ -13,6 +13,7 @@ struct CVViewStateSnapshot {
 
     let textExpansion: CVTextExpansion
     let spoilerReveal: SpoilerRevealState.Snapshot
+    let markdownRender: MarkdownRenderState.Snapshot
     let messageSwipeActionState: CVMessageSwipeActionState
 
     // We can only measure (configure) with a given ConversationStyle.
@@ -53,6 +54,7 @@ struct CVViewStateSnapshot {
         CVViewStateSnapshot(
             textExpansion: viewState.textExpansion.copy(),
             spoilerReveal: viewState.spoilerState.revealState.snapshot(),
+            markdownRender: viewState.markdownState.snapshot(),
             messageSwipeActionState: viewState.messageSwipeActionState.copy(),
             coreState: viewState.asCoreState,
             typingIndicatorsSender: typingIndicatorsSender,
@@ -68,10 +70,12 @@ struct CVViewStateSnapshot {
     static func mockSnapshotForStandaloneItems(
         coreState: CVCoreState,
         spoilerReveal: SpoilerRevealState,
+        markdownRender: MarkdownRenderState? = nil
     ) -> CVViewStateSnapshot {
         CVViewStateSnapshot(
             textExpansion: CVTextExpansion(),
             spoilerReveal: spoilerReveal.snapshot(),
+            markdownRender: (markdownRender ?? MarkdownRenderState()).snapshot(),
             messageSwipeActionState: CVMessageSwipeActionState(),
             coreState: coreState,
             typingIndicatorsSender: nil,

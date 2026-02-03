@@ -15,6 +15,7 @@ public class CVComponentBodyText: CVComponentBase, CVComponent {
         let isTextExpanded: Bool
         let searchText: String?
         let revealedSpoilerIds: Set<Int>
+        let renderMarkdown: Bool
         let shouldUseAttributedText: Bool
         let hasPendingMessageRequest: Bool
         fileprivate let items: [CVTextLabel.Item]
@@ -60,6 +61,10 @@ public class CVComponentBodyText: CVComponentBase, CVComponent {
 
     private var revealedSpoilerIds: Set<Int> {
         bodyTextState.revealedSpoilerIds
+    }
+
+    private var renderMarkdown: Bool {
+        bodyTextState.renderMarkdown
     }
 
     private var hasPendingMessageRequest: Bool {
@@ -214,6 +219,8 @@ public class CVComponentBodyText: CVComponentBase, CVComponent {
         let searchText = viewStateSnapshot.searchText
         let isTextExpanded = textExpansion.isTextExpanded(interactionId: interaction.uniqueId)
         let revealedSpoilerIds = viewStateSnapshot.spoilerReveal[.fromInteraction(interaction)] ?? Set()
+        let interactionId = InteractionSnapshotIdentifier.fromInteraction(interaction)
+        let renderMarkdown = viewStateSnapshot.markdownRender.shouldRenderMarkdown(interactionIdentifier: interactionId)
 
         let items: [CVTextLabel.Item]
         var shouldUseAttributedText = false
@@ -259,6 +266,7 @@ public class CVComponentBodyText: CVComponentBase, CVComponent {
             isTextExpanded: isTextExpanded,
             searchText: searchText,
             revealedSpoilerIds: revealedSpoilerIds,
+            renderMarkdown: renderMarkdown,
             shouldUseAttributedText: shouldUseAttributedText,
             hasPendingMessageRequest: hasPendingMessageRequest,
             items: items,
@@ -589,6 +597,7 @@ public class CVComponentBodyText: CVComponentBase, CVComponent {
             isIncoming: isIncoming,
             revealedSpoilerIds: revealedSpoilerIds,
             searchRanges: .matchedRanges(matchedSearchRanges),
+            renderMarkdown: renderMarkdown
         )
 
         var extraCacheKeyFactors = [String]()
